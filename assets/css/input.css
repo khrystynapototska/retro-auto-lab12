@@ -20,12 +20,40 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 }
 
 /* ==========================================================================
-   Subtle motion: scroll reveal, hero zoom, car photo hover zoom.
-   Only transform/translate/scale/opacity are animated. Everything is wrapped in
-   prefers-reduced-motion: no-preference, so with "reduce" nothing runs and all
-   content is simply visible.
+   Subtle motion. Only transform/translate/scale/opacity are animated (plus the
+   discrete display transition of the catalog dropdown). Everything that moves is
+   wrapped in prefers-reduced-motion: no-preference, so with "reduce" nothing runs
+   and all content is simply visible. Note: the body class motion-reduce:[&_*]:!transition-none
+   does NOT reach pseudo-elements (the * selector never matches ::before/::after), so
+   pseudo-element motion below is gated by the media query itself.
    ========================================================================== */
+
+/* 7. Header navigation (desktop only): underline grows from the centre on hover and keyboard focus.
+   The element keeps its transparent border-b-2, so link height does not change; the pseudo-element
+   simply covers that border area. Below lg the old border hover is kept. */
+@media (min-width: 1024px) {
+  .nav-link { position: relative; }
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 2px;
+    background: #C9A227; /* accent */
+    transform: scaleX(0);
+    transform-origin: center;
+    pointer-events: none;
+  }
+  .nav-link:hover::after,
+  .nav-link:focus-visible::after { transform: scaleX(1); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  @media (min-width: 1024px) {
+    .nav-link::after { transition: transform 250ms ease; }
+  }
+
   /* 2. Hero image: scales 1.06 -> 1 once on load, clipped by the figure (overflow-hidden). The h1 is untouched (LCP). */
   @keyframes hero-zoom {
     from { scale: 1.06; }
@@ -35,18 +63,16 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
     animation: hero-zoom 7s ease-out both;
   }
 
-  /* 3. Car photo zoom on hover; the wrapper (.car-photo, overflow-hidden) keeps the image inside the card. */
+  /* 3. Car photo zoom on hover; the wrapper (.car-photo, overflow-hidden) keeps the image inside the card.
+     The dimmed GAZ-21 photos are not wrapped, so they are skipped. */
   @media (hover: hover) {
-    .car-photo img {
-      transition: scale 400ms ease;
-    }
-    #catalog article:hover .car-photo img {
-      scale: 1.05;
-    }
+    .car-photo img { transition: scale 400ms ease; }
+    #catalog article:hover .car-photo img { scale: 1.05; }
   }
 
-  /* 1. Scroll reveal, CSS only. Without animation-timeline support nothing here applies and content stays visible.
-     The animation uses the individual `translate` property, so it never touches `transform`
+  /* 1 + 9. Scroll reveal, CSS only (headings reveal on their own, items stagger; a wrapper and its items never both animate).
+     Without animation-timeline support none of this applies and content stays visible.
+     The animation uses the individual translate property, so it never touches transform
      (used by the card hover lift hover:-translate-y-0.5) and the two do not override each other. */
   @supports (animation-timeline: view()) {
     @keyframes reveal-up {
@@ -64,21 +90,112 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
     #faq details {
       animation: reveal-up linear both;
       animation-timeline: view();
-      /* Finishes early in the entry phase, so content is fully visible long before it reaches the screen centre */
+      /* Time-based delays do not stagger a view() timeline, so each item gets a later range instead.
+         The range always ends well before 100% of the entry phase, so nothing stays half-transparent. */
       animation-range: entry calc(var(--reveal-i, 0) * 8%) entry calc(45% + var(--reveal-i, 0) * 8%);
     }
 
-    /* Light stagger: each next item in a group starts a bit later */
-    #catalog .grid > article:nth-child(3n + 2),
-    #how-it-works ol > li:nth-child(2),
-    #reviews .grid > article:nth-child(2),
-    #faq details:nth-child(2) { --reveal-i: 1; }
-    #catalog .grid > article:nth-child(3n),
-    #how-it-works ol > li:nth-child(3),
-    #reviews .grid > article:nth-child(3),
-    #faq details:nth-child(3) { --reveal-i: 2; }
-    #how-it-works ol > li:nth-child(4),
-    #faq details:nth-child(4) { --reveal-i: 3; }
-    #faq details:nth-child(5) { --reveal-i: 4; }
+    /* Stagger only where items share a row (one column already staggers naturally while scrolling, so offset stays 0) */
+    @media (min-width: 640px) and (max-width: 1023.98px) {
+      #catalog .grid > article:nth-child(2n),
+      #how-it-works ol > li:nth-child(2n) { --reveal-i: 1; }
+    }
+    @media (min-width: 1024px) {
+      #catalog .grid > article:nth-child(3n + 2),
+      #how-it-works ol > li:nth-child(2) { --reveal-i: 1; }
+      #catalog .grid > article:nth-child(3n),
+      #how-it-works ol > li:nth-child(3) { --reveal-i: 2; }
+      #how-it-works ol > li:nth-child(4) { --reveal-i: 3; }
+    }
+    @media (min-width: 768px) {
+      #reviews .grid > article:nth-child(2) { --reveal-i: 1; }
+      #reviews .grid > article:nth-child(3) { --reveal-i: 2; }
+    }
   }
+
+  /* 4. Catalog dropdown: toggled with the Tailwind hidden class (display: none), so display is part of
+     the transition (allow-discrete) and @starting-style provides the opening state. Browsers without
+     support simply open/close it instantly. A closed menu is non-clickable at once (pointer-events) and
+     leaves the tab order as soon as display: none is applied at the end of the 200 ms fade. */
+  #catalog-menu {
+    transition-property: opacity, translate, display;
+    transition-duration: 200ms;
+    transition-timing-function: ease;
+    transition-behavior: allow-discrete;
+  }
+  #catalog-menu.hidden {
+    opacity: 0;
+    translate: 0 -6px;
+    pointer-events: none;
+  }
+  @starting-style {
+    #catalog-menu:not(.hidden) {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+
+  /* 5. FAQ: the answer fades in when an item opens (native details is kept, height is not animated).
+     The existing +/- marker (summary::after) turns smoothly: closed 90deg, open 180deg. */
+  @keyframes faq-answer-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  #faq details[open] > p {
+    animation: faq-answer-in 300ms ease both;
+  }
+  #faq summary::after {
+    rotate: 90deg;
+    transition: rotate 250ms ease;
+  }
+  #faq details[open] > summary::after {
+    rotate: 180deg;
+  }
+
+  /* 6. Buttons: light press effect on all enabled primary buttons. transition-property adds scale
+     (the Tailwind transition utility does not include it) while keeping the existing colour transitions. */
+  a.min-h-12.rounded-lg.bg-primary,
+  button.min-h-12.rounded-lg.bg-primary:not(:disabled) {
+    transition-property: color, background-color, border-color, box-shadow, scale;
+  }
+  a.min-h-12.rounded-lg.bg-primary:active,
+  button.min-h-12.rounded-lg.bg-primary:not(:disabled):active {
+    scale: 0.98;
+  }
+
+  /* 6. Main call-to-action buttons only (.cta-shine): a soft golden shine sweeps across once on hover.
+     The pseudo-element sits between the button background and its text (isolation + z-index -1),
+     ignores pointer events and does not clip the focus outline (the outline is painted outside the box). */
+  @media (hover: hover) {
+    .cta-shine {
+      --shine: rgb(201 162 39 / 0.55); /* accent */
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .cta-shine-light { --shine: rgb(255 253 208 / 0.7); } /* cream, for the gold button where gold would be invisible */
+    .cta-shine::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 40%;
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(100deg, transparent, var(--shine), transparent);
+      transform: translateX(-150%) skewX(-20deg);
+    }
+    .cta-shine:hover::after {
+      transform: translateX(350%) skewX(-20deg);
+      transition: transform 900ms ease-in-out;
+    }
+  }
+
+  /* 8. Weather text: fades in when the script replaces it (the initial text is plain HTML, always visible) */
+  @keyframes text-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  .fade-in { animation: text-fade-in 400ms ease both; }
 }

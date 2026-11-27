@@ -77,10 +77,10 @@
                 <li><a class="flex min-h-12 items-center rounded-lg px-3 text-sm hover:bg-cream min-w-12" href="#catalog">Авто для фотосесій</a></li>
               </ul>
             </li>
-            <li><a class="flex min-h-12 items-center whitespace-nowrap border-b-2 border-transparent text-sm font-medium transition-colors hover:border-accent min-w-12" href="#how-it-works">Умови оренди</a></li>
-            <li><a class="flex min-h-12 items-center whitespace-nowrap border-b-2 border-transparent text-sm font-medium transition-colors hover:border-accent min-w-12" href="#reviews">Відгуки</a></li>
-            <li><a class="flex min-h-12 items-center whitespace-nowrap border-b-2 border-transparent text-sm font-medium transition-colors hover:border-accent min-w-12" href="#faq">FAQ</a></li>
-            <li><a class="flex min-h-12 items-center whitespace-nowrap border-b-2 border-transparent text-sm font-medium transition-colors hover:border-accent min-w-12" href="#contacts">Контакти</a></li>
+            <li><a class="flex min-h-12 items-center whitespace-nowrap nav-link border-b-2 border-transparent text-sm font-medium transition-colors hover:border-accent lg:hover:border-transparent min-w-12" href="#how-it-works">Умови оренди</a></li>
+            <li><a class="flex min-h-12 items-center whitespace-nowrap nav-link border-b-2 border-transparent text-sm font-medium transition-colors hover:border-accent lg:hover:border-transparent min-w-12" href="#reviews">Відгуки</a></li>
+            <li><a class="flex min-h-12 items-center whitespace-nowrap nav-link border-b-2 border-transparent text-sm font-medium transition-colors hover:border-accent lg:hover:border-transparent min-w-12" href="#faq">FAQ</a></li>
+            <li><a class="flex min-h-12 items-center whitespace-nowrap nav-link border-b-2 border-transparent text-sm font-medium transition-colors hover:border-accent lg:hover:border-transparent min-w-12" href="#contacts">Контакти</a></li>
           </ul>
 
           <!-- Те, що на вузьких екранах не вміщається в рядок шапки -->
@@ -110,7 +110,7 @@
             <span class="text-xs text-muted">щодня 9:00–21:00</span>
           </p>
           <a
-            class="hidden min-h-12 items-center justify-center rounded-lg border-[1.5px] border-transparent bg-primary px-5 py-2.5 text-sm font-semibold text-white transition duration-150 hover:bg-primary-hover hover:shadow-card active:bg-primary-active focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus sm:inline-flex min-w-12"
+            class="cta-shine hidden min-h-12 items-center justify-center rounded-lg border-[1.5px] border-transparent bg-primary px-5 py-2.5 text-sm font-semibold text-white transition duration-150 hover:bg-primary-hover hover:shadow-card active:bg-primary-active focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus sm:inline-flex min-w-12"
             href="#search"
             >Підібрати авто</a
           >
@@ -214,7 +214,7 @@
 
               <div class="flex flex-wrap items-center gap-4">
                 <button
-                  class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border-[1.5px] border-transparent bg-primary px-8 py-3 font-semibold text-white transition duration-150 hover:bg-primary-hover hover:shadow-card active:bg-primary-active focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-muted disabled:text-muted disabled:shadow-none sm:w-auto min-w-12"
+                  class="cta-shine inline-flex min-h-12 w-full items-center justify-center rounded-lg border-[1.5px] border-transparent bg-primary px-8 py-3 font-semibold text-white transition duration-150 hover:bg-primary-hover hover:shadow-card active:bg-primary-active focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-muted disabled:text-muted disabled:shadow-none sm:w-auto min-w-12"
                   type="submit"
                 >
                   Показати вільні авто
@@ -694,7 +694,7 @@
           </div>
           <div class="flex w-full flex-wrap items-center gap-6 md:w-auto">
             <a
-              class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border-[1.5px] border-transparent bg-accent px-7 py-3 font-semibold text-primary transition duration-150 hover:bg-accent-hover hover:shadow-raised active:bg-accent-active focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-cream md:w-auto min-w-12"
+              class="cta-shine cta-shine-light inline-flex min-h-12 w-full items-center justify-center rounded-lg border-[1.5px] border-transparent bg-accent px-7 py-3 font-semibold text-primary transition duration-150 hover:bg-accent-hover hover:shadow-raised active:bg-accent-active focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-cream md:w-auto min-w-12"
               href="#search"
               >Підібрати авто</a
             >
@@ -847,6 +847,13 @@
         if (code >= 95) return "гроза";
         return "мінлива погода";
       };
+      // Re-triggers the CSS fade-in each time the weather text is replaced (initial HTML text stays visible)
+      const setWeatherText = (el, text) => {
+        el.textContent = text;
+        el.classList.remove("fade-in");
+        void el.offsetWidth;
+        el.classList.add("fade-in");
+      };
       fetch("https://api.open-meteo.com/v1/forecast?latitude=49.84&longitude=24.03&current=temperature_2m,weather_code,wind_speed_10m&timezone=Europe%2FKyiv")
         .then((response) => {
           if (!response.ok) throw new Error("HTTP " + response.status);
@@ -855,15 +862,15 @@
         .then((data) => {
           const { temperature_2m: t, weather_code: code, wind_speed_10m: wind } = data.current;
           const text = describe(code);
-          weatherNow.textContent = Math.round(t) + " °C, " + text + ", вітер " + Math.round(wind) + " км/год";
+          setWeatherText(weatherNow, Math.round(t) + " °C, " + text + ", вітер " + Math.round(wind) + " км/год");
           const wet = /дощ|сніг|гроза|мряка/.test(text);
-          if (wet) weatherHint.textContent = "Якщо погода зіпсує свято, ми безкоштовно перенесемо бронювання на іншу дату.";
-          else if (t >= 10) weatherHint.textContent = "Гарні умови для поїздки на ретро-авто.";
-          else weatherHint.textContent = "Прохолодно: для відкритого авто візьміть теплий одяг чи плед.";
+          if (wet) setWeatherText(weatherHint, "Якщо погода зіпсує свято, ми безкоштовно перенесемо бронювання на іншу дату.");
+          else if (t >= 10) setWeatherText(weatherHint, "Гарні умови для поїздки на ретро-авто.");
+          else setWeatherText(weatherHint, "Прохолодно: для відкритого авто візьміть теплий одяг чи плед.");
         })
         .catch(() => {
-          weatherNow.textContent = "Не вдалося завантажити погоду";
-          weatherHint.textContent = "Спробуйте оновити сторінку пізніше.";
+          setWeatherText(weatherNow, "Не вдалося завантажити погоду");
+          setWeatherText(weatherHint, "Спробуйте оновити сторінку пізніше.");
         });
     </script>
   </body>
