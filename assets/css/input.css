@@ -18,3 +18,67 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
   text-align: left;
   min-width: 0;
 }
+
+/* ==========================================================================
+   Subtle motion: scroll reveal, hero zoom, car photo hover zoom.
+   Only transform/translate/scale/opacity are animated. Everything is wrapped in
+   prefers-reduced-motion: no-preference, so with "reduce" nothing runs and all
+   content is simply visible.
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  /* 2. Hero image: scales 1.06 -> 1 once on load, clipped by the figure (overflow-hidden). The h1 is untouched (LCP). */
+  @keyframes hero-zoom {
+    from { scale: 1.06; }
+    to   { scale: 1; }
+  }
+  #top figure img {
+    animation: hero-zoom 7s ease-out both;
+  }
+
+  /* 3. Car photo zoom on hover; the wrapper (.car-photo, overflow-hidden) keeps the image inside the card. */
+  @media (hover: hover) {
+    .car-photo img {
+      transition: scale 400ms ease;
+    }
+    #catalog article:hover .car-photo img {
+      scale: 1.05;
+    }
+  }
+
+  /* 1. Scroll reveal, CSS only. Without animation-timeline support nothing here applies and content stays visible.
+     The animation uses the individual `translate` property, so it never touches `transform`
+     (used by the card hover lift hover:-translate-y-0.5) and the two do not override each other. */
+  @supports (animation-timeline: view()) {
+    @keyframes reveal-up {
+      from { opacity: 0; translate: 0 24px; }
+      to   { opacity: 1; translate: 0 0; }
+    }
+
+    #catalog > div > header,
+    #catalog .grid > article,
+    #how-it-works > div > header,
+    #how-it-works ol > li,
+    #reviews > div > header,
+    #reviews .grid > article,
+    #faq aside,
+    #faq details {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      /* Finishes early in the entry phase, so content is fully visible long before it reaches the screen centre */
+      animation-range: entry calc(var(--reveal-i, 0) * 8%) entry calc(45% + var(--reveal-i, 0) * 8%);
+    }
+
+    /* Light stagger: each next item in a group starts a bit later */
+    #catalog .grid > article:nth-child(3n + 2),
+    #how-it-works ol > li:nth-child(2),
+    #reviews .grid > article:nth-child(2),
+    #faq details:nth-child(2) { --reveal-i: 1; }
+    #catalog .grid > article:nth-child(3n),
+    #how-it-works ol > li:nth-child(3),
+    #reviews .grid > article:nth-child(3),
+    #faq details:nth-child(3) { --reveal-i: 2; }
+    #how-it-works ol > li:nth-child(4),
+    #faq details:nth-child(4) { --reveal-i: 3; }
+    #faq details:nth-child(5) { --reveal-i: 4; }
+  }
+}
